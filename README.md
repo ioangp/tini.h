@@ -52,9 +52,10 @@ int main(void)
     IniErrorInfo err = {0};
     IniResult *ini = ini_parse("config.ini", &err);
 
-    if (!ini)
+    if (!ini) {
         printf("config.ini:%d code:%d\n%s\n", err.line_no, err.error, err.line_text);
         return 1;
+    }
 
     IniSection *window = ini_get_section(ini, "window");
 
@@ -65,6 +66,7 @@ int main(void)
             printf("Width: %s\n", width->value);
 
         int height = ini_get_int(window, "height", 0);
+        printf("Height: %d\n", height);
     }
 
     ini_free(ini);
@@ -80,8 +82,7 @@ ini_foreach(IniSection, section, ini)
 {
     printf("[%s]\n", section->name);
 
-    ini_foreach(IniEntry, entry, section)
-    {
+    ini_foreach(IniEntry, entry, section) {
         printf("%s = %s\n",
             entry->key,
             entry->value);

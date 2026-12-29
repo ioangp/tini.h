@@ -1,6 +1,6 @@
 /*  TinyINI: Miniscule .ini file parser
     ; Copyright (C) 2026 Ioan Phillips
-    ; v. 0.2.1
+    ; v. 0.2.2
     ; https://github.com/ioangp/tini.h
 
     Usage:
@@ -11,7 +11,7 @@
         - By default, a line has a maximum of 512 characters
         - Entries outside of any section go into a section called 'global' which is always the first section
         - All values are stored as strings, though some helper functions are included
-            - True, On, 1 considered 'true', False, Off, 0 considered 'false' (case insensitive)
+            - True, On, 1 considered 'true'; False, Off, 0 considered 'false' (case insensitive)
         - Multiline values are not supported
         - Comments can be done with ';' or '#'
         - Inline comments are supported
@@ -50,14 +50,14 @@ typedef struct IniEntry {
 } IniEntry;
 
 typedef struct IniSection {
-    IniEntry *items; /* Entries */
+    IniEntry *items;    /* Entries */
     size_t count;
     size_t capacity;
     const char *name;
 } IniSection;
 
 typedef struct IniResult {
-    IniSection *items; /* Sections */
+    IniSection *items;  /* Sections */
     size_t count;
     size_t capacity;
 } IniResult;
@@ -65,16 +65,16 @@ typedef struct IniResult {
 /* Use ini_foreach on the IniSection or IniResult structures, not their `items` */
 #define ini_foreach_ansi(item, in_list) for (item = (in_list)->items; item < (in_list)->items + (in_list)->count; ++item)
 #if defined(__STDC_VERSION__) && __STDC_VERSION__ >= 199901L
-#define ini_foreach(Type, item, in_list) for (Type *item = (in_list)->items; item < (in_list)->items + (in_list)->count; ++item)
+    #define ini_foreach(Type, item, in_list) for (Type *item = (in_list)->items; item < (in_list)->items + (in_list)->count; ++item)
 #else
-#define ini_foreach(Type, item, in_list) Type *item; for (item = (in_list)->items; item < (in_list)->items + (in_list)->count; ++item)
+    #define ini_foreach(Type, item, in_list) Type *item; for (item = (in_list)->items; item < (in_list)->items + (in_list)->count; ++item)
 #endif
 
 IniResult  *ini_parse(const char *filepath, IniErrorInfo *err);
 void        ini_free(IniResult *ini);
 void        ini_print(IniResult *ini);
-IniSection *ini_get_section(IniResult *ini,     const char* section);   /* returns: First IniSection with that name or NULL */
-IniEntry   *ini_get_entry(IniSection  *section, const char* key);       /* returns: First IniEntry with that key or NULL */
+IniSection *ini_get_section(IniResult *ini,     const char* section);   /* returns: First IniSection with that name, or NULL */
+IniEntry   *ini_get_entry(IniSection  *section, const char* key);       /* returns: First IniEntry with that key, or NULL */
 
 int         ini_get_int(IniSection    *section, const char* key, int    default_val);
 double      ini_get_double(IniSection *section, const char* key, double default_val);
@@ -95,7 +95,7 @@ int         ini_get_bool(IniSection   *section, const char* key, int    default_
 static void ini_section_release(IniSection *);
 static void ini_result_release(IniResult *);
 static char *ini_strdup(const char *s);
-static int ini_stricmp(const char *a, const char *b);
+static int  ini_stricmp(const char *a, const char *b);
 static char *trim(char *s);
 
 #define _inilist_append(list, x)                                                   \
@@ -145,11 +145,8 @@ IniResult *ini_parse(const char *filepath, IniErrorInfo *err) {
         _inierr(INI_ERR_OUT_OF_MEMORY)
 
     while (fgets(line, sizeof line, fp) != NULL) {
-        char *p;
+        char *p, *key, *value, *eq;
         IniEntry entry = {0};
-        char *key;
-        char *value;
-        char *eq;
 
         if (!strchr(line, '\n') && !feof(fp))
             _inierr(INI_ERR_LINE_TOO_LONG)
@@ -161,8 +158,7 @@ IniResult *ini_parse(const char *filepath, IniErrorInfo *err) {
             continue;
 
         if (*p == '[') {
-            char *rbrack;
-            char *name;
+            char *rbrack, *name;
 
             rbrack = strchr(p, ']');
             if (!rbrack)
@@ -193,7 +189,6 @@ IniResult *ini_parse(const char *filepath, IniErrorInfo *err) {
             _inierr(INI_ERR_MISSING_EQUALS)
 
         *eq = '\0';
-
         key = trim(p);
         value = trim(eq + 1);
 
@@ -201,9 +196,7 @@ IniResult *ini_parse(const char *filepath, IniErrorInfo *err) {
         p = value; /* reuse */
 
         while (*p) {
-            if ((*p == ';' || *p == '#') &&
-                p > value &&
-                isspace((unsigned char)p[-1])) {
+            if ((*p == ';' || *p == '#') && p > value && isspace((unsigned char)p[-1])) {
                 *p = '\0';
                 break;
             }
@@ -355,19 +348,14 @@ int ini_get_bool(IniSection *section, const char* key, int default_val)
 
     if(ini_stricmp(e->value, "1") == 0)
         return true;
-
     if (ini_stricmp(e->value, "true") == 0)
         return true;
-    
     if (ini_stricmp(e->value, "on") == 0)
         return true;
-
     if(ini_stricmp(e->value, "0") == 0)
         return false;
-
     if (ini_stricmp(e->value, "false") == 0)
         return false;
-    
     if (ini_stricmp(e->value, "off") == 0)
         return false;
     
@@ -388,9 +376,7 @@ void ini_print(IniResult *ini)
 
         ini_foreach_ansi(entry, section)
         {
-            printf("%s = %s\n",
-                entry->key,
-                entry->value);
+            printf("%s = %s\n", entry->key, entry->value);
         }
 
         printf("\n");
